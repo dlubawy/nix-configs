@@ -69,6 +69,15 @@ rec {
     preservation = {
       url = "github:nix-community/preservation/00be7f7dd1a11ae0605386f2272288de7cf33abe";
     };
+
+    # Custom packages
+    ginger = {
+      url = "github:dlubawy/ginger/main";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        nixpkgs-unstable.follows = "nixpkgs-unstable";
+      };
+    };
   };
 
   outputs =
