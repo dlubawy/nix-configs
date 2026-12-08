@@ -115,6 +115,11 @@ fn main() -> ExitCode {
 
 fn write_marker(shadow_file: &Path, marker: &str) {
     if let Err(e) = nixos_password::write_file_atomic(shadow_file, marker) {
+        if shadow_file.is_file() {
+            if let Err(lock_error) = nixos_password::set_immutable(shadow_file, true) {
+                eprintln!("{}", lock_error);
+            }
+        }
         fail(&e);
     }
 }
