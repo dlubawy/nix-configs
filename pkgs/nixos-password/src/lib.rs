@@ -12,6 +12,8 @@ use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::ptr;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// Absolute path to the `mkpasswd` binary, baked in at build time by Nix
 /// (see `env.MKPASSWD_PATH` in default.nix). Falling back to a `$PATH` lookup
@@ -62,14 +64,24 @@ pub fn mkpasswd_verify(salt: &str, password: &str) -> Result<String, String> {
 /// Extract the salt string from a crypt(3) hash so it can be passed to
 /// `mkpasswd -S`. E.g. `$y$j9T$<salt>$<hash>` -> `$y$j9T$<salt>$`.
 ///
-/// Everything up to (and including) the segment before the final hash is part
-/// of the salt, so this works for all glibc/libxcrypt formats (yescrypt,
-/// sha512crypt, bcrypt, ...).
+/// For most formats (yescrypt, sha512crypt, md5crypt, ...) everything up to
+/// and including the segment before the final hash is the salt. Bcrypt is the
+/// exception: its final field holds the 22-character salt followed directly
+/// by the digest, so only that 22-character prefix is the salt.
 pub fn extract_salt(hash: &str) -> Option<String> {
     let parts: Vec<&str> = hash.split('$').collect();
     // A well-formed hash starts with '$' and has at least $id$salt$hash.
     if parts.len() < 4 || !parts[0].is_empty() {
         return None;
+    }
+    let id = parts[1];
+    if id == "2a" || id == "2b" || id == "2y" {
+        // Bcrypt ($2a$/$2b$/$2y$): $<id>$<cost>$<22-char salt><digest>.
+        let tail = parts[3];
+        if tail.len() < 22 {
+            return None;
+        }
+        return Some(format!("{}${}", parts[..3].join("$"), &tail[..22]));
     }
     Some(format!("{}$", parts[..parts.len() - 1].join("$")))
 }
@@ -98,6 +110,52 @@ pub fn shadow_file_path() -> Result<PathBuf, String> {
     }
 }
 
+/// The terminal attributes of the currently active password prompt (if any).
+///
+/// Published by `disable_echo` so that the SIGTERM handler below can restore
+/// them before the process is killed. At most one prompt is active at a time,
+/// and only the main thread writes this slot (the signal handler merely
+/// interrupts it), so an atomic pointer is sufficient.
+static ACTIVE_TERMIOS: AtomicPtr<TermiosState> = AtomicPtr::new(ptr::null_mut());
+
+struct TermiosState {
+    fd: RawFd,
+    old: libc::termios,
+}
+
+/// SIGTERM handler: restore the terminal attributes of an active password
+/// prompt, then re-raise SIGTERM with the default disposition so that the
+/// process actually terminates. Only async-signal-safe calls are used.
+extern "C" fn sigterm_handler(_signum: libc::c_int) {
+    unsafe {
+        if let Some(state) = ACTIVE_TERMIOS.load(Ordering::SeqCst).as_ref() {
+            libc::tcsetattr(state.fd, libc::TCSADRAIN, &state.old);
+        }
+    }
+    unsafe {
+        libc::signal(libc::SIGTERM, libc::SIG_DFL);
+        libc::kill(libc::getpid(), libc::SIGTERM);
+    }
+}
+
+/// Prepare signal handling for interactive password prompts:
+///
+/// - SIGINT is ignored so Ctrl+C cannot kill the process before terminal
+///   attributes are restored (default-disposition signals exit without running
+///   destructors). This mirrors the original script's `trap '' SIGINT`; use
+///   Ctrl+D to abort.
+/// - SIGTERM restores an active prompt's terminal attributes and re-raises
+///   itself, so killing the tool mid-prompt cannot leave echo disabled.
+pub fn setup_signal_handling() {
+    unsafe {
+        libc::signal(libc::SIGINT, libc::SIG_IGN);
+        libc::signal(
+            libc::SIGTERM,
+            sigterm_handler as *const () as libc::sighandler_t,
+        );
+    }
+}
+
 /// Guard that restores the terminal attributes on drop.
 struct TermiosGuard {
     fd: RawFd,
@@ -108,6 +166,14 @@ impl Drop for TermiosGuard {
     fn drop(&mut self) {
         unsafe {
             libc::tcsetattr(self.fd, libc::TCSADRAIN, &self.old);
+        }
+        // Unpublish the saved state so a later SIGTERM cannot restore stale
+        // attributes.
+        let published = ACTIVE_TERMIOS.swap(ptr::null_mut(), Ordering::SeqCst);
+        if !published.is_null() {
+            unsafe {
+                drop(Box::from_raw(published));
+            }
         }
     }
 }
@@ -123,6 +189,17 @@ fn disable_echo(fd: RawFd) -> Result<TermiosGuard, String> {
     new.c_lflag &= !libc::ECHO;
     if unsafe { libc::tcsetattr(fd, libc::TCSADRAIN, &new) } != 0 {
         return Err(format!("tcsetattr failed: {}", io::Error::last_os_error()));
+    }
+    // Publish the saved attributes so a SIGTERM arriving while the prompt is
+    // active can restore them (see sigterm_handler).
+    let state = Box::into_raw(Box::new(TermiosState { fd, old }));
+    let previous = ACTIVE_TERMIOS.swap(state, Ordering::SeqCst);
+    if !previous.is_null() {
+        // A prompt was already active; drop its saved state. In practice this
+        // cannot happen because prompts are strictly sequential.
+        unsafe {
+            drop(Box::from_raw(previous));
+        }
     }
     Ok(TermiosGuard { fd, old })
 }
@@ -218,13 +295,17 @@ pub fn write_file_atomic(path: &Path, content: &str) -> Result<(), String> {
         .unwrap_or(".shadow");
     let tmp = dir.join(format!(".{}.tmp.{}", file_name, std::process::id()));
 
+    // create_new guarantees we never clobber an existing file (e.g. a stale
+    // temp file left by an earlier crashed run whose PID was reused). If this
+    // fails, the path belongs to something else and must not be deleted.
+    let mut f = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)
+        .map_err(|e| format!("failed to create {}: {}", tmp.display(), e))?;
+
     let result = (|| -> Result<(), String> {
-        let mut f = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&tmp)
-            .map_err(|e| format!("failed to create {}: {}", tmp.display(), e))?;
         f.write_all(content.as_bytes())
             .map_err(|e| format!("failed to write {}: {}", tmp.display(), e))?;
         fs::rename(&tmp, path).map_err(|e| {
@@ -237,6 +318,8 @@ pub fn write_file_atomic(path: &Path, content: &str) -> Result<(), String> {
         })
     })();
 
+    // Only remove the temp file when this invocation created it (i.e. a step
+    // after creation failed).
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
@@ -287,4 +370,80 @@ pub fn set_immutable(path: &Path, immutable: bool) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_salt_yescrypt() {
+        assert_eq!(
+            extract_salt("$y$j9T$ROpLpvWQU5PgYqUdObpdB0$nRnXnn6hGYUrhvfb"),
+            Some("$y$j9T$ROpLpvWQU5PgYqUdObpdB0$".to_string())
+        );
+    }
+
+    #[test]
+    fn extract_salt_sha512() {
+        assert_eq!(
+            extract_salt("$6$saltsalt$abcdef0123456789abcdef0123456789"),
+            Some("$6$saltsalt$".to_string())
+        );
+    }
+
+    #[test]
+    fn extract_salt_bcrypt_uses_salt_prefix_only() {
+        // The final field is <22-char salt><digest>; only the prefix is salt.
+        assert_eq!(
+            extract_salt("$2b$12$7JxZHX00BSd5r7FQBhTmx.zJOVpkEczdQf8zn8hTAn1c9WgrW7JK2"),
+            Some("$2b$12$7JxZHX00BSd5r7FQBhTmx.".to_string())
+        );
+    }
+
+    #[test]
+    fn extract_salt_bcrypt_2a() {
+        assert_eq!(
+            extract_salt("$2a$05$abcdefghijklmnopqrstuvWxYz0123456789ABCDEFGHijklmno"),
+            Some("$2a$05$abcdefghijklmnopqrstuv".to_string())
+        );
+    }
+
+    #[test]
+    fn extract_salt_rejects_malformed() {
+        assert_eq!(extract_salt("no-dollar-hash"), None);
+        assert_eq!(extract_salt("$y$"), None);
+        assert_eq!(extract_salt("$2b$12$tooshort"), None);
+    }
+
+    #[test]
+    fn write_file_atomic_keeps_preexisting_tmp() {
+        let dir = std::env::temp_dir().join(format!("wfa-keep-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(".shadow");
+        // Same name the production code derives for this target and PID.
+        let stale = dir.join(format!(".{}.tmp.{}", ".shadow", std::process::id()));
+        fs::write(&stale, "sentinel").unwrap();
+
+        // Creation must fail (path already exists) and the pre-existing file
+        // must be left untouched.
+        assert!(write_file_atomic(&target, "new content").is_err());
+        assert_eq!(fs::read_to_string(&stale).unwrap(), "sentinel");
+        assert!(!target.exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn write_file_atomic_success_leaves_no_tmp() {
+        let dir = std::env::temp_dir().join(format!("wfa-ok-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(".shadow");
+
+        assert!(write_file_atomic(&target, "hash\n").is_ok());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "hash\n");
+        assert_eq!(dir.read_dir().unwrap().count(), 1);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

@@ -37,10 +37,9 @@ fn main() -> ExitCode {
     };
 
     // Ignore SIGINT so an interrupt cannot leave the shadow file unlocked or
-    // half-written (the original script did `trap '' SIGINT`).
-    unsafe {
-        libc::signal(libc::SIGINT, libc::SIG_IGN);
-    }
+    // half-written, and handle SIGTERM so a prompt's terminal state is
+    // restored before termination (see setup_signal_handling for details).
+    nixos_password::setup_signal_handling();
 
     let mut lock = false;
     let mut lock_ssh = false;

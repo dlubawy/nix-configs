@@ -35,13 +35,10 @@ fn help_text(file: &str) -> String {
 }
 
 fn main() -> ExitCode {
-    // Ignore SIGINT so Ctrl+C during password entry cannot kill the process
-    // before TermiosGuard::drop restores terminal echo (a default-disposition
-    // signal exits without running destructors). This mirrors nixos-passwd
-    // and the original script's `trap '' SIGINT`; use Ctrl+D to abort.
-    unsafe {
-        libc::signal(libc::SIGINT, libc::SIG_IGN);
-    }
+    // Ignore SIGINT and handle SIGTERM so a signal during password entry
+    // cannot kill the process before terminal echo is restored (see
+    // setup_signal_handling for details).
+    nixos_password::setup_signal_handling();
 
     let mut file: Option<String> = None;
     let mut password: Option<String> = None;
