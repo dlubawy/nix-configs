@@ -6,7 +6,6 @@ let
     aarch64-darwin = pkgs: {
       # example = pkgs.callPackage ./example { };
       fuse-t = pkgs.callPackage ./fuse-t { };
-      nixos-password = pkgs.callPackage ./nixos-password { };
     };
     aarch64-linux = pkgs: {
       iwinfo-lite = pkgs.callPackage ./iwinfo-lite { };

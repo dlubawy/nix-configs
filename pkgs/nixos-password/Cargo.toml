@@ -1,0 +1,9 @@
+[package]
+name = "nixos-password"
+version = "0.1.0"
+edition = "2021"
+description = "Per-user password hash management for NixOS systems that wipe /etc on reboot"
+license = "MIT"
+
+[dependencies]
+libc = "0.2"
