@@ -7,7 +7,7 @@
 //! `/etc/shadow`) is erased on every reboot.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufRead, Write};
+use std::io::{self, Write};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -131,14 +131,22 @@ fn strip_trailing_newline(line: String) -> String {
     line.trim_end_matches(['\n', '\r']).to_string()
 }
 
+/// Whether stdin is attached to a terminal.
+pub fn stdin_is_tty() -> bool {
+    unsafe { libc::isatty(libc::STDIN_FILENO) != 0 }
+}
+
 /// Read a single password line without echoing.
 ///
-/// Input is taken from `$stdin` when it is a terminal, otherwise from
-/// `/dev/tty`, and finally falls back to plain (echoing) stdin so that piped
-/// input keeps working. Returns `Ok(None)` on end of input.
+/// When stdin is a terminal (the normal interactive case), the prompt is
+/// shown and echo is disabled while reading, like `read -s`. Otherwise the
+/// line is read from plain stdin with no prompt, mirroring bash's `read -p`
+/// which only prints a prompt when input comes from a terminal; this keeps
+/// piped passwords (e.g. `printf 'pw\n' | nixos-mkpasswd`) working even when
+/// the process has a controlling TTY. Returns `Ok(None)` on end of input.
 pub fn read_password_line(prompt: &str) -> Result<Option<String>, String> {
-    // Case 1: stdin is a terminal (the normal interactive case).
-    if unsafe { libc::isatty(libc::STDIN_FILENO) } == 1 {
+    // stdin is a terminal (the normal interactive case).
+    if stdin_is_tty() {
         let _guard = disable_echo(libc::STDIN_FILENO)?;
         eprint!("{}", prompt);
         io::stderr()
@@ -155,26 +163,10 @@ pub fn read_password_line(prompt: &str) -> Result<Option<String>, String> {
         return Ok(Some(strip_trailing_newline(line)));
     }
 
-    // Case 2: stdin is not a terminal, but we still have a controlling tty.
-    if let Ok(tty) = OpenOptions::new().read(true).write(true).open("/dev/tty") {
-        let fd = tty.as_raw_fd();
-        let _guard = disable_echo(fd)?;
-        let mut buf_reader = io::BufReader::new(tty);
-        tty_write(fd, prompt)?;
-        let mut line = String::new();
-        let n = buf_reader
-            .read_line(&mut line)
-            .map_err(|e| format!("failed to read password: {}", e))?;
-        if n == 0 {
-            return Ok(None);
-        }
-        tty_write(fd, "\n")?;
-        return Ok(Some(strip_trailing_newline(line)));
-    }
-
-    // Case 3: no terminal available at all (e.g. piped input). No prompt and
-    // no echo control are possible, mirroring bash's `read -p` behavior which
-    // only prints a prompt when reading from a terminal.
+    // stdin is not a terminal (pipe, redirected file, /dev/null, ...): read
+    // from it directly. No prompt and no echo control are possible in this
+    // case; deliberately do NOT fall back to the controlling TTY here, as
+    // that would ignore piped input whenever one is present.
     let mut line = String::new();
     let n = io::stdin()
         .read_line(&mut line)
@@ -183,27 +175,6 @@ pub fn read_password_line(prompt: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     Ok(Some(strip_trailing_newline(line)))
-}
-
-fn tty_write(fd: RawFd, s: &str) -> Result<(), String> {
-    let mut written = 0;
-    while written < s.len() {
-        let n = unsafe {
-            libc::write(
-                fd,
-                s.as_ptr().add(written) as *const libc::c_void,
-                s.len() - written,
-            )
-        };
-        if n <= 0 {
-            return Err(format!(
-                "failed to write to /dev/tty: {}",
-                io::Error::last_os_error()
-            ));
-        }
-        written += n as usize;
-    }
-    Ok(())
 }
 
 /// Prompt for a new password and a confirmation of it.

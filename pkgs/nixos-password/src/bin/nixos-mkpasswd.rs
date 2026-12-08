@@ -25,6 +25,8 @@ fn help_text(file: &str) -> String {
          \x20 -h|--help, this help message\n\
          \x20 -f|--file [FILE], file location to write to (default: {file})\n\
          \n\
+         If no PASSWORD is given and stdin is not a terminal, the password is read from stdin (one line, no confirmation).\n\
+         \n\
          Example:\n\
          \x20 nixos-mkpasswd\n\
          \x20 nixos-mkpasswd -f \"my-password-file\"\n\
@@ -33,6 +35,14 @@ fn help_text(file: &str) -> String {
 }
 
 fn main() -> ExitCode {
+    // Ignore SIGINT so Ctrl+C during password entry cannot kill the process
+    // before TermiosGuard::drop restores terminal echo (a default-disposition
+    // signal exits without running destructors). This mirrors nixos-passwd
+    // and the original script's `trap '' SIGINT`; use Ctrl+D to abort.
+    unsafe {
+        libc::signal(libc::SIGINT, libc::SIG_IGN);
+    }
+
     let mut file: Option<String> = None;
     let mut password: Option<String> = None;
 
@@ -81,10 +91,24 @@ fn main() -> ExitCode {
 
     let password = match password {
         Some(p) => p,
-        None => match nixos_password::prompt_new_password() {
-            Ok(p) => p,
-            Err(e) => fail(&e),
-        },
+        None => {
+            if nixos_password::stdin_is_tty() {
+                // Interactive: prompt for the password and confirm it.
+                match nixos_password::prompt_new_password() {
+                    Ok(p) => p,
+                    Err(e) => fail(&e),
+                }
+            } else {
+                // Piped or redirected stdin: treat the first line as if it
+                // had been passed as a positional argument (no prompt, no
+                // confirmation).
+                match nixos_password::read_password_line("") {
+                    Ok(Some(p)) => p,
+                    Ok(None) => fail("no password provided (end of input)"),
+                    Err(e) => fail(&e),
+                }
+            }
+        }
     };
 
     let hash = match nixos_password::mkpasswd_hash(&password) {
