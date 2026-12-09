@@ -11,9 +11,6 @@ let
     mkEnableOption
     mkDefault
     mkIf
-    mkMerge
-    mkOption
-    types
     ;
   systemName = config.networking.hostName;
 in
@@ -27,7 +24,7 @@ in
     ./preservation.nix
     ./tailscale.nix
     ./users.nix
-    inputs.lanzaboote.nixosModules.lanzaboote
+    ./virtualisation.nix
     inputs.nix-topology.nixosModules.default
     inputs.nixvim.nixosModules.nixvim
   ];
@@ -35,27 +32,8 @@ in
   options = {
     topology.enable = mkEnableOption "Enable system in topology view";
     boot.secure.enable = mkEnableOption ''
-      Enables secure boot using lanzaboote (enable after `sudo sbctl create-keys`)
-      Additional docs: https://github.com/nix-community/lanzaboote/blob/master/docs/QUICK_START.md
+      Enables secure boot using limine (enable after `sudo sbctl create-keys`)
     '';
-    build-vm = {
-      enable = mkEnableOption "Enable build-vm configuration";
-      system = mkOption {
-        type = types.str;
-        description = "Host system for `nixos-rebuild build-vm`";
-        default = pkgs.stdenv.buildPlatform.system;
-      };
-      cores = mkOption {
-        type = types.int;
-        description = "CPU core count for VM";
-        default = 2;
-      };
-      memorySize = mkOption {
-        type = types.int;
-        description = "Memory in MiB for VM";
-        default = 4096;
-      };
-    };
   };
 
   config = {
@@ -63,8 +41,8 @@ in
       {
         assertion =
           (config.boot.secure.enable)
-          -> (config.boot.lanzaboote.enable && (!config.boot.loader.systemd-boot.enable));
-        message = "When secure boot is enabled lanzaboote is enabled and systemd-boot is disabled";
+          -> (config.boot.loader.limine.enable && (!config.boot.loader.systemd-boot.enable));
+        message = "When secure boot is enabled limine is enabled and systemd-boot is disabled";
       }
     ];
 
@@ -75,18 +53,12 @@ in
       };
     };
 
-    boot = mkMerge [
-      {
-        initrd.systemd.enable = mkDefault true;
-      }
-      (mkIf config.boot.secure.enable {
-        loader.systemd-boot.enable = mkDefault false;
-        lanzaboote = {
-          enable = mkDefault true;
-          pkiBundle = "/var/lib/sbctl";
-        };
-      })
-    ];
+    boot = mkIf config.boot.secure.enable {
+      loader.systemd-boot.enable = mkDefault false;
+      loader.limine = {
+        enable = mkDefault true;
+      };
+    };
 
     security = {
       sudo.execWheelOnly = true;
@@ -136,22 +108,6 @@ in
       };
       etc.overlay.enable = true;
       stateVersion = "${vars.stateVersion}";
-    };
-
-    virtualisation = mkIf config.build-vm.enable {
-      vmVariantWithDisko = mkIf config.disko.enable {
-        virtualisation = {
-          host.pkgs = import pkgs.path { system = config.build-vm.system; };
-        };
-      };
-
-      vmVariant = {
-        virtualisation = {
-          host.pkgs = import pkgs.path { system = config.build-vm.system; };
-          memorySize = config.build-vm.memorySize;
-          cores = config.build-vm.cores;
-        };
-      };
     };
   };
 }

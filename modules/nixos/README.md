@@ -6,7 +6,7 @@ This module provides NixOS system configuration with security, user management, 
 
 The NixOS module sets up a complete Linux system configuration including:
 
-- System-level security (secure boot with lanzaboote)
+- System-level security (secure boot with limine)
 - User and group management
 - State preservation for ephemeral root filesystems
 - Tailscale VPN integration
@@ -22,7 +22,7 @@ Import this module in your NixOS host configuration:
   imports = [
     inputs.nix-configs.nixosModules.default
   ];
-  
+
   networking.hostName = "hostname";
 }
 ```
@@ -30,11 +30,11 @@ Import this module in your NixOS host configuration:
 ## Configuration Options
 
 - `topology.enable`: Enable system in network topology visualization
-- `boot.secure.enable`: Enable secure boot using lanzaboote (requires `sudo sbctl create-keys`)
+- `boot.secure.enable`: Enable secure boot using limine (requires `sudo sbctl create-keys`)
 
 ## Features
 
-- **Secure Boot**: Optional secure boot support via lanzaboote
+- **Secure Boot**: Optional secure boot support via limine
 - **User Management**: Custom user and group configuration with shadow password support
 - **State Preservation**: Persist important state across ephemeral root reboots
 - **Tailscale Integration**: VPN networking with automatic configuration
