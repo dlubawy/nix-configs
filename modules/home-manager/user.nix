@@ -27,7 +27,7 @@ in
       in
       {
         username = user.name;
-        homeDirectory = "/${if pkgs.stdenv.isDarwin then "Users" else "home"}/${user.name}";
+        homeDirectory = "/${if pkgs.stdenv.hostPlatform.isDarwin then "Users" else "home"}/${user.name}";
 
         file = lib.mkIf (user.sshKey != null) {
           ".ssh/${user.sshKey.type}_${user.sshKey._algorithm}.pub" = {

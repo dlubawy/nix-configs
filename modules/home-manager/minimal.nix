@@ -4,6 +4,7 @@ let
 in
 {
   imports = [
+    "${modulesPath}/programs/atuin.nix"
     "${modulesPath}/programs/btop.nix"
     "${modulesPath}/programs/direnv.nix"
     "${modulesPath}/programs/eza.nix"
@@ -12,6 +13,7 @@ in
     "${modulesPath}/programs/fish.nix"
     "${modulesPath}/programs/fzf.nix"
     "${modulesPath}/programs/man"
+    "${modulesPath}/programs/mcfly.nix"
     "${modulesPath}/programs/ripgrep.nix"
     "${modulesPath}/programs/zoxide.nix"
     "${modulesPath}/services/nix-gc.nix"
