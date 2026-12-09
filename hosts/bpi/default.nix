@@ -1,4 +1,5 @@
 {
+  pkgs,
   lib,
   config,
   inputs,
@@ -40,9 +41,25 @@ in
   config = {
     # Disable incompatible configs
     networking.networkmanager.enable = lib.mkForce false;
-    boot.initrd.systemd.enable = lib.mkForce false;
     system.etc.overlay.enable = lib.mkForce false;
     systemd.sysusers.enable = lib.mkForce false;
+
+    boot.initrd.systemd.services = {
+      pcie = {
+        script = ''
+          if [ ! -d /sys/bus/pci/devices/0000:01:00.0 ]; then
+            if [ -d /sys/bus/pci/devices/0000:00:00.0 ]; then
+              # Remove PCI bridge, then rescan.  NVMe init crashes if PCI bridge not removed first
+              echo 1 > /sys/bus/pci/devices/0000:00:00.0/remove
+              # Rescan brings PCI root back and brings the NVMe device in.
+              echo 1 > /sys/bus/pci/rescan
+            else
+              info "PCIe bridge missing"
+            fi
+          fi
+        '';
+      };
+    };
 
     systemd = {
       # Watchdog to prevent router lockup
@@ -142,6 +159,17 @@ in
           "--relay-server-port=${builtins.toString config.services.tailscale.relay.port}"
         ];
       };
+    };
+
+    build-vm = {
+      enable = true;
+      system = "aarch64-darwin";
+    };
+
+    virtualisation.vmVariant = {
+      boot.kernelPackages = lib.mkVMOverride (
+        pkgs.linuxKernel.packagesFor pkgs.linuxKernel.kernels.linux_6_12
+      );
     };
   };
 }

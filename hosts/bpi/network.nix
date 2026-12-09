@@ -464,14 +464,16 @@ in
   services = {
     avahi = {
       enable = true;
-      allowInterfaces = [
-        "vl-lan"
-        "vl-dmz"
-        "vl-user"
-        "vl-iot"
-        "vl-guest"
-      ];
-      reflector = true;
+      settings = {
+        server.allowInterfaces = [
+          "vl-lan"
+          "vl-dmz"
+          "vl-user"
+          "vl-iot"
+          "vl-guest"
+        ];
+        reflector.enable-reflector = true;
+      };
       openFirewall = false;
     };
   };
