@@ -101,7 +101,7 @@
         ;
     })
     ++ (builtins.attrValues { inherit (pkgs.python313Packages) pylatexenc; })
-    ++ (lib.optionals (pkgs.stdenv.isDarwin) [
+    ++ (lib.optionals (pkgs.stdenv.hostPlatform.isDarwin) [
       (pkgs.writeShellScriptBin "gsed" "exec ${pkgs.gnused}/bin/sed \"$@\"")
     ]);
 

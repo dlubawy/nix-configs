@@ -9,7 +9,7 @@
       dockerls.enable = true;
       gopls.enable = true;
       html.enable = true;
-      ltex.enable = true;
+      ltex_plus.enable = true;
       lua_ls = {
         enable = true;
         settings = {
