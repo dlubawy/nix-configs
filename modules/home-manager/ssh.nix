@@ -30,6 +30,13 @@ in
     enable = true;
     enableDefaultConfig = false;
     settings = {
+      "Host ssh.bitbucket.org" = {
+        User = "git";
+        ControlMaster = "no";
+        Ciphers = "chacha20-poly1305@openssh.com";
+        IdentitiesOnly = true;
+        IdentityFile = [ ] ++ sshKeys;
+      };
       "Host bitbucket.org" = {
         User = "git";
         ControlMaster = "no";
