@@ -6,6 +6,7 @@ let
     aarch64-darwin = pkgs: {
       # example = pkgs.callPackage ./example { };
       fuse-t = pkgs.callPackage ./fuse-t { };
+      fuse-ext2 = pkgs.callPackage ./fuse-ext2 { };
     };
     aarch64-linux = pkgs: {
       iwinfo-lite = pkgs.callPackage ./iwinfo-lite { };

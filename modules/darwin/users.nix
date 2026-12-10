@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   config,
   ...
 }:
@@ -21,7 +22,7 @@ in
         isNormalUser = true;
         isTokenUser = true;
         isHidden = false;
-        shell = /bin/zsh;
+        shell = pkgs.zsh;
         description = value.fullName;
         initialPassword = value.name;
       };
