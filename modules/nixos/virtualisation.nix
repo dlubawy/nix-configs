@@ -10,6 +10,7 @@ let
     mkIf
     mkOption
     mkVMOverride
+    replaceString
     types
     ;
 in
@@ -35,6 +36,15 @@ in
     };
   };
   config = {
+    disko.imageBuilder = mkIf (pkgs.stdenv.hostPlatform.system != config.nixpkgs.hostPlatform.system) {
+      enableBinfmt = true;
+      pkgs = import pkgs.path {
+        system = (replaceString "darwin" "linux" pkgs.stdenv.hostPlatform.system);
+      };
+      kernelPackages = import pkgs.path {
+        system = (replaceString "darwin" "linux" pkgs.stdenv.hostPlatform.system).linuxPackages;
+      };
+    };
     virtualisation = mkIf config.build-vm.enable {
       vmVariant = {
         disko.zfs = {

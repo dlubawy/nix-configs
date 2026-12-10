@@ -14,6 +14,7 @@
   ];
 
   nixpkgs = {
+    config.allowUnfree = true;
     overlays = [
       (_: prev: {
         vimPlugins = prev.vimPlugins // {

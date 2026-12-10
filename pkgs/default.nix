@@ -22,6 +22,7 @@ let
       zfs-local-backup = pkgs.callPackage ./zfs-local-backup { };
     };
     wasm32-wasi = _: { };
+    wasm32-wasip1 = _: { };
   };
 in
 if builtins.hasAttr system allPackages then
