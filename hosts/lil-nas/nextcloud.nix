@@ -1,6 +1,4 @@
 {
-  pkgs,
-  lib,
   config,
   ...
 }:
@@ -10,7 +8,6 @@ let
 in
 {
   age.secrets = {
-    nextcloud.file = ../../secrets/nextcloud.age;
     nextcloud-whiteboard.file = ../../secrets/nextcloud-whiteboard.age;
     nextcloud-harp-key.file = ../../secrets/nextcloud-harp-key.age;
   };
@@ -90,7 +87,6 @@ in
       https = true;
       maxUploadSize = "1G";
       config = {
-        adminpassFile = config.age.secrets.nextcloud.path;
         dbtype = "pgsql";
       };
     };
