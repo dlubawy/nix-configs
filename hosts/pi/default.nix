@@ -120,5 +120,11 @@ in
       system = "aarch64-darwin";
       memorySize = 1024;
     };
+
+    virtualisation.vmVariant = {
+      boot.kernelPackages = lib.mkVMOverride (
+        pkgs.linuxKernel.packagesFor pkgs.linuxKernel.kernels.linux_default
+      );
+    };
   };
 }
