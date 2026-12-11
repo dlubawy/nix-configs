@@ -57,6 +57,7 @@ in
       loader.systemd-boot.enable = mkDefault false;
       loader.limine = {
         enable = mkDefault true;
+        secureBoot.enable = true;
       };
     };
 
