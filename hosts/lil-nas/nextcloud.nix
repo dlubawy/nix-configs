@@ -1,4 +1,5 @@
 {
+  pkgs,
   config,
   ...
 }:
@@ -45,6 +46,7 @@ in
   services = {
     nextcloud = {
       enable = true;
+      package = pkgs.nextcloud34;
       settings = {
         loglevel = 1;
         log_type = "systemd";
