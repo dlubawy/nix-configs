@@ -367,9 +367,12 @@ rec {
             };
           };
           nixvimCheck = (
-            nixvim.lib."${pkgs.stdenv.hostPlatform.system}".check.mkTestDerivationFromNixvimModule {
-              inherit pkgs;
-              module = import ./modules/nixvim;
+            nixvim.lib.nixvim.modules.testNixvimWith {
+              inherit (pkgs.stdenv.hostPlatform) system;
+              modules = [
+                ./modules/nixvim
+                { nixpkgs.source = nixpkgs; }
+              ];
             }
           );
         }
