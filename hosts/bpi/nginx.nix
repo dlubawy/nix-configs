@@ -49,7 +49,7 @@ in
         ];
         locations = {
           "/adguard/" = {
-            proxyPass = "http://${toString config.services.adguardhome.host}:${toString config.services.adguardhome.port}/";
+            proxyPass = "http://${toString config.services.adguardhome.settings.http.address}/";
             extraConfig = ''
               proxy_cookie_path / /adguard/;
               proxy_redirect / /adguard/;
@@ -58,7 +58,7 @@ in
           };
 
           "/adguard/dns-query" = {
-            proxyPass = "http://${toString config.services.adguardhome.host}:${toString config.services.adguardhome.port}/dns-query";
+            proxyPass = "http://${toString config.services.adguardhome.settings.http.address}/dns-query";
             extraConfig = ''
               proxy_set_header Host $host;
               proxy_set_header X-Real-IP $remote_addr;
