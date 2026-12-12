@@ -119,7 +119,7 @@ rec {
 
       vars = {
         darwinStateVersion = 7;
-        stateVersion = "26.05";
+        stateVersion = "26.11";
         flake = "github:dlubawy/nix-configs/main";
         admin = (import ./users/drew.nix).nix-configs.users.drew;
         inherit nixConfig;
