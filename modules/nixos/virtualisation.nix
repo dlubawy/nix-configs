@@ -36,13 +36,13 @@ in
     };
   };
   config = {
-    disko.imageBuilder = mkIf (pkgs.stdenv.hostPlatform.system != config.nixpkgs.hostPlatform.system) {
+    disko.imageBuilder = mkIf (pkgs.stdenv.hostPlatform.system != config.build-vm.system) {
       enableBinfmt = true;
       pkgs = import pkgs.path {
-        system = (replaceString "darwin" "linux" pkgs.stdenv.hostPlatform.system);
+        system = (replaceString "darwin" "linux" config.build-vm.system);
       };
       kernelPackages = import pkgs.path {
-        system = (replaceString "darwin" "linux" pkgs.stdenv.hostPlatform.system).linuxPackages;
+        system = (replaceString "darwin" "linux" config.build-vm.system).linuxPackages;
       };
     };
     virtualisation = mkIf config.build-vm.enable {
