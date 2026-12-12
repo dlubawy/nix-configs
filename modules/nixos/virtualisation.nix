@@ -41,9 +41,10 @@ in
       pkgs = import pkgs.path {
         system = (replaceString "darwin" "linux" config.build-vm.system);
       };
-      kernelPackages = import pkgs.path {
-        system = (replaceString "darwin" "linux" config.build-vm.system).linuxPackages;
-      };
+      kernelPackages =
+        (import pkgs.path {
+          system = (replaceString "darwin" "linux" config.build-vm.system);
+        }).linuxPackages;
     };
     virtualisation = mkIf config.build-vm.enable {
       vmVariant = {
