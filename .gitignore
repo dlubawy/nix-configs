@@ -1,5 +1,5 @@
 .direnv
 result
 .pre-commit-config.yaml
-nixos.qcow2
+*.qcow2
 target/

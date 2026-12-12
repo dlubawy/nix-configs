@@ -99,10 +99,11 @@ in
 
       avahi = {
         enable = true;
-        publish = {
-          enable = true;
-          addresses = true;
-          domain = true;
+        settings = {
+          publish = {
+            publish-addresses = true;
+            publish-domain = true;
+          };
         };
       };
 

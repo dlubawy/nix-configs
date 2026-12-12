@@ -40,7 +40,7 @@ rec {
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware = {
-      url = "github:NixOS/nixos-hardware/2e790b0a6be8ec2b76174ac0931b8ff11919ec98";
+      url = "github:NixOS/nixos-hardware/0837393fc236f9decb96b58db40e637cef852410";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
