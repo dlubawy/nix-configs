@@ -11,9 +11,14 @@ let
           base = pkgs.callPackage ./fuse-ext2 { };
         in
         base.overrideAttrs (
-          _: import ../overlays/fuse-ext2 {
-            prev = pkgs // { fuse-ext2 = base; };
-            final = pkgs // { fuse-t = pkgs.callPackage ./fuse-t { }; };
+          _:
+          import ../overlays/fuse-ext2 {
+            prev = pkgs // {
+              fuse-ext2 = base;
+            };
+            final = pkgs // {
+              fuse-t = pkgs.callPackage ./fuse-t { };
+            };
           }
         );
     };
