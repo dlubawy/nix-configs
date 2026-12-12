@@ -465,7 +465,7 @@ in
     avahi = {
       enable = true;
       settings = {
-        server.allowInterfaces = [
+        server.allow-interfaces = [
           "vl-lan"
           "vl-dmz"
           "vl-user"
