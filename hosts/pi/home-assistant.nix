@@ -1,4 +1,9 @@
-{ config, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
 let
   homeAssistantDomain = config.homeAssistantDomain;
 in
@@ -26,25 +31,74 @@ in
     matter-server.enable = true;
   };
 
-  virtualisation.oci-containers = {
-    backend = "podman";
-    containers.homeassistant = {
-      volumes = [
-        "${config.age.secrets.home-assistant-key.path}:/SERVICE_ACCOUNT.json:ro"
-        "home-assistant:/config"
-        "/run/dbus:/run/dbus:ro"
-      ];
-      environment.TZ = "America/Los_Angeles";
-      # Note: The image will not be updated on rebuilds, unless the version label changes
-      image = "ghcr.io/home-assistant/home-assistant:stable";
-      capabilities = {
-        NET_ADMIN = true;
-        NET_RAW = true;
+  systemd = {
+    timers = {
+      update-containers = {
+        timerConfig = {
+          Unit = "update-containers.service";
+          OnCalendar = "Mon 02:00";
+        };
+        wantedBy = [ "timers.target" ];
       };
-      extraOptions = [
-        # Use the host network namespace for all sockets
-        "--network=host"
-      ];
+      restart-homeassistant = {
+        timerConfig = {
+          Unit = "restart-homeassistant.service";
+          OnCalendar = "Tue 02:00";
+        };
+        wantedBy = [ "timers.target" ];
+      };
+    };
+    services = {
+      update-containers = {
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe (
+            pkgs.writeShellScriptBin "update-containers" ''
+              images=$(${pkgs.podman}/bin/podman ps -a --format="{{.Image}}" | sort -u)
+
+              for image in $images; do
+                ${pkgs.podman}/bin/podman pull "$image"
+              done
+            ''
+          );
+        };
+      };
+      restart-homeassistant = {
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${pkgs.systemd}/bin/systemctl try-restart podman-homeassistant.service";
+        };
+      };
+    };
+  };
+  virtualisation = {
+    podman = {
+      enable = true;
+      autoPrune = {
+        enable = true;
+        flags = [ "--all" ];
+      };
+    };
+    oci-containers = {
+      backend = "podman";
+      containers.homeassistant = {
+        volumes = [
+          "${config.age.secrets.home-assistant-key.path}:/SERVICE_ACCOUNT.json:ro"
+          "home-assistant:/config"
+          "/run/dbus:/run/dbus:ro"
+        ];
+        environment.TZ = "America/Los_Angeles";
+        # Note: The image will not be updated on rebuilds, unless the version label changes
+        image = "ghcr.io/home-assistant/home-assistant:stable";
+        capabilities = {
+          NET_ADMIN = true;
+          NET_RAW = true;
+        };
+        extraOptions = [
+          # Use the host network namespace for all sockets
+          "--network=host"
+        ];
+      };
     };
   };
 }
