@@ -86,8 +86,8 @@ in
         ForwardX11Trusted = "no";
         Ciphers = "aes256-gcm@openssh.com";
         MACs = "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com";
-        KexAlgorithms = "curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256";
-        HostKeyAlgorithms = "rsa-sha2-512,rsa-sha2-256,ssh-ed25519";
+        KexAlgorithms = "mlkem768x25519-sha256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256";
+        HostKeyAlgorithms = "rsa-sha2-512,rsa-sha2-256,ssh-mldsa44-ed25519@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521";
         # NOTE: PubkeyAuthentication unbound set because of: https://www.osso.nl/blog/2024/gpg-agent-ssh-ed25519-agent-refused/
         PubkeyAuthentication = "unbound";
         ForwardAgent = false;
