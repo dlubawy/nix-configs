@@ -295,11 +295,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796520392,
-        "narHash": "sha256-ZM/vje851qde2YWG1nFB1HHYdjjNRu2m1ZdOFbDQ0qc=",
+        "lastModified": 1797120666,
+        "narHash": "sha256-pf7aSOGn9oVZ7rBmMdjwNFpunOJfZWO2L9HTuCSvbr8=",
         "owner": "dlubawy",
         "repo": "nixos-sbc",
-        "rev": "e9463c64f41adf2a1a7c71f315c4015988cb2fe4",
+        "rev": "ef965bfd77f32f47a08d5ecc108492428283a92d",
         "type": "github"
       },
       "original": {

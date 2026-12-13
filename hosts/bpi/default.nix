@@ -44,14 +44,6 @@ in
     system.etc.overlay.enable = lib.mkForce false;
     systemd.sysusers.enable = lib.mkForce false;
 
-    boot.initrd.systemd.services.pcieFixup = {
-      wantedBy = [ "initrd-root-device.target" ];
-      before = [ "initrd-root-device.target" ];
-      after = [ "systemd-modules-load.service" ];
-      unitConfig.DefaultDependencies = "no";
-      serviceConfig.Type = "oneshot";
-    };
-
     systemd = {
       # Watchdog to prevent router lockup
       settings.Manager = {
