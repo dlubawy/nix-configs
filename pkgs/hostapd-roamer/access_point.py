@@ -24,9 +24,10 @@ import re
 import struct
 import warnings
 from collections import UserList
+from collections.abc import Callable
 from enum import Enum
 from time import sleep
-from typing import Callable, NamedTuple
+from typing import NamedTuple
 
 from hostapd import Hostapd
 
@@ -93,8 +94,7 @@ def parse_nr(compact_bssid: str, nr: str) -> NeighborComponents:
         # channel, and phy (hex) respectively.
         op_class = int(match.group(2), 16)
         channel = int(match.group(3), 16)
-        # Note: original code converts group(4) without explicit base; preserve behavior.
-        phy = int(match.group(4))
+        phy = int(match.group(4), 16)
     else:
         raise ValueError(f"Could not parse nr: {nr}")
     return NeighborComponents(op_class=op_class, channel=channel, phy=phy)
