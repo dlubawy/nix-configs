@@ -1,7 +1,11 @@
 {
   config,
+  lib,
   ...
 }:
+let
+  inherit (lib) mkVMOverride;
+in
 {
   networking.hostId = "d4986fb2";
   disko = {
@@ -64,6 +68,7 @@
         ssd1 = {
           type = "disk";
           device = "/dev/disk/by-id/nvme-TWSC_TSC3AN512-F5T50S_TTSMA254GX00859";
+          imageSize = "6G";
           content = {
             type = "zfs";
             pool = "tank";
@@ -72,6 +77,7 @@
         ssd2 = {
           type = "disk";
           device = "/dev/disk/by-id/nvme-CT500P310SSD8_2518500D9211";
+          imageSize = "6G";
           content = {
             type = "zfs";
             pool = "tank";
@@ -102,6 +108,17 @@
           };
         };
       };
+    };
+  };
+  virtualisation.vmVariantWithDisko = {
+    # Set disks to '/dev/vdX' in alphabetical order for VM devices
+    disko.devices.disk = {
+      emmc.device = mkVMOverride "/dev/vda";
+      external.device = mkVMOverride "/dev/vdb";
+      ssd1.device = mkVMOverride "/dev/vdc";
+      ssd2.device = mkVMOverride "/dev/vdd";
+      ssd3.device = mkVMOverride "/dev/vde";
+      ssd4.device = mkVMOverride "/dev/vdf";
     };
   };
 }

@@ -10,7 +10,7 @@ let
   enableGUI = config.gui.enable;
   pinEntry = lib.getExe (
     if enableGUI then
-      (if pkgs.stdenv.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-qt)
+      (if pkgs.stdenv.hostPlatform.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-qt)
     else
       pkgs.pinentry-tty
   );

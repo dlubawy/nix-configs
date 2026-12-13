@@ -1,7 +1,4 @@
 {
-  pkgs,
-  lib,
-  modulesPath,
   ...
 }:
 {
@@ -33,6 +30,6 @@
 
   build-vm = {
     enable = true;
-    system = "aarch64-darwin";
+    system = "x86_64-linux";
   };
 }

@@ -22,7 +22,7 @@ in
       };
     };
 
-    launchd.agents = lib.mkIf (pkgs.stdenv.isDarwin) {
+    launchd.agents = lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin) {
       launchctl = {
         enable = true;
         config = {

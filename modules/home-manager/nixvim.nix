@@ -28,7 +28,7 @@ in
     ];
   };
 
-  launchd.agents = lib.mkIf (pkgs.stdenv.isDarwin && config.gui.enable) {
+  launchd.agents = lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin && config.gui.enable) {
     orgmode = {
       enable = true;
       config =

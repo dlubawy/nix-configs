@@ -14,35 +14,39 @@ rec {
 
   inputs = {
     # Different nixpkgs sources
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    # FIXME: Use binary branch when available
+    # nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.11-darwin";
+    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
 
     # System modules
     darwin = {
-      url = "github:dlubawy/nix-darwin/develop-26.05";
+      url = "github:dlubawy/nix-darwin/develop-26.11";
       inputs.nixpkgs.follows = "nixpkgs-darwin";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/release-26.05";
+      # FIXME: Change release when 26.11 is available
+      # url = "github:nix-community/NixOS-WSL/release-26.11";
+      url = "github:nix-community/NixOS-WSL/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-sbc = {
-      url = "github:nakato/nixos-sbc/e7a298859841bde2a572a12227a5778ad1d9f771";
+      url = "github:dlubawy/nixos-sbc/develop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware = {
-      url = "github:NixOS/nixos-hardware/2e790b0a6be8ec2b76174ac0931b8ff11919ec98";
+      url = "github:NixOS/nixos-hardware/0837393fc236f9decb96b58db40e637cef852410";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Supporting modules
     nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
+      url = "github:nix-community/nixvim/nixos-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     agenix = {
@@ -58,15 +62,12 @@ rec {
       inputs.nixpkgs.follows = "nixpkgs";
     };
     disko = {
-      url = "github:nix-community/disko/v1.13.0";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    lanzaboote = {
-      url = "github:nix-community/lanzaboote/v1.0.0";
+      # FIXME: update when new release >1.13.0 is ready
+      url = "github:nix-community/disko/b4b178f363e2e301a6137d734414b1c0182690aa";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     preservation = {
-      url = "github:nix-community/preservation/93416f4614ad2dfed5b0dcf12f27e57d27a5ab11";
+      url = "github:nix-community/preservation/00be7f7dd1a11ae0605386f2272288de7cf33abe";
     };
   };
 
@@ -118,7 +119,7 @@ rec {
 
       vars = {
         darwinStateVersion = 7;
-        stateVersion = "26.05";
+        stateVersion = "26.11";
         flake = "github:dlubawy/nix-configs/main";
         admin = (import ./users/drew.nix).nix-configs.users.drew;
         inherit nixConfig;
@@ -366,9 +367,12 @@ rec {
             };
           };
           nixvimCheck = (
-            nixvim.lib."${pkgs.stdenv.hostPlatform.system}".check.mkTestDerivationFromNixvimModule {
-              inherit pkgs;
-              module = import ./modules/nixvim;
+            nixvim.lib.nixvim.modules.testNixvimWith {
+              inherit (pkgs.stdenv.hostPlatform) system;
+              modules = [
+                ./modules/nixvim
+                { nixpkgs.source = nixpkgs; }
+              ];
             }
           );
         }

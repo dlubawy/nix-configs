@@ -99,10 +99,12 @@ in
 
       avahi = {
         enable = true;
-        publish = {
-          enable = true;
-          addresses = true;
-          domain = true;
+        settings = {
+          publish = {
+            disable-publishing = false;
+            publish-addresses = true;
+            publish-domain = true;
+          };
         };
       };
 
@@ -119,6 +121,12 @@ in
       enable = true;
       system = "aarch64-darwin";
       memorySize = 1024;
+    };
+
+    virtualisation.vmVariant = {
+      boot.kernelPackages = lib.mkVMOverride (
+        pkgs.linuxKernel.packagesFor pkgs.linuxKernel.kernels.linux_default
+      );
     };
   };
 }

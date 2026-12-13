@@ -67,7 +67,7 @@ test system:
     SYSTEM="{{ system }}"
     read -r HAS_DISKO_VM < <(nix eval '.#nixosConfigurations.'"$SYSTEM"'.config.disko.enable')
     if [[ "$HAS_DISKO_VM" == "true" ]]; then
-        nix run -L '.#nixosConfigurations.'"$SYSTEM"'.config.system.build.vmWithDisko'
+        nix build '.#nixosConfigurations.'"$SYSTEM"'.config.system.build.vmWithDisko' && (QEMU_KERNEL_PARAMS=console=ttyS0 {{ GIT_REPO }}/result/bin/disko-vm -nographic; reset)
     else
         just nixos build-vm "$SYSTEM"
     fi

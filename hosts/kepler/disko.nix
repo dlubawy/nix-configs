@@ -1,4 +1,7 @@
-{ ... }:
+{ lib, ... }:
+let
+  inherit (lib) mkVMOverride;
+in
 {
   networking.hostId = "933cf1f7";
 
@@ -12,7 +15,7 @@
         ssd = {
           type = "disk";
           device = "/dev/nvme0n1";
-          imageSize = "50G";
+          imageSize = "6G";
           content = {
             type = "gpt";
             partitions = {
@@ -51,6 +54,11 @@
           };
         };
       };
+    };
+  };
+  virtualisation.vmVariantWithDisko = {
+    disko.devices.disk = {
+      ssd.device = mkVMOverride "/dev/vda";
     };
   };
 }

@@ -258,7 +258,7 @@ let
           LLC = yes;
           LOCKDEP_SUPPORT = yes;
           LOCKD_V4 = yes;
-          LOG_BUF_SHIFT = freeform "17";
+          LOG_BUF_SHIFT = freeform "20";
           LOG_CPU_MAX_BUF_SHIFT = freeform "12";
           LSM = freeform "lockdown,yama,loadpin,safesetid,integrity";
           LSM_MMAP_MIN_ADDR = freeform "65536";

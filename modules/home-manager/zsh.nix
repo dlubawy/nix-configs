@@ -37,7 +37,7 @@
         "vi-mode"
         "web-search"
       ]
-      ++ (lib.optionals (!pkgs.stdenv.isDarwin) [ "systemd" ]);
+      ++ (lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [ "systemd" ]);
       extraConfig = ''
         bindkey -M viins 'jk' vi-cmd-mode
       '';

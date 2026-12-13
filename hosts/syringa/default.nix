@@ -11,7 +11,6 @@
   ];
 
   # NOTE: disable so WSL can work
-  boot.initrd.systemd.enable = lib.mkForce false;
   systemd.sysusers.enable = lib.mkForce false;
   system.etc.overlay.enable = lib.mkForce false;
   networking.wireless.enable = lib.mkForce false;

@@ -9,7 +9,6 @@ let
     optionals
     mkIf
     mkMerge
-    mkForce
     ;
   hasPersist =
     (builtins.hasAttr "/persist" config.fileSystems && config.fileSystems."/persist".enable)
@@ -99,7 +98,7 @@ in
             "/var/db"
           ]
           ++ (optionals config.boot.secure.enable [
-            config.boot.lanzaboote.pkiBundle
+            "/var/lib/sbctl"
           ])
           ++ (optionals (builtins.length (builtins.attrNames config.security.acme.certs) > 0) [
             {

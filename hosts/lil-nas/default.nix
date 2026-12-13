@@ -43,7 +43,10 @@ in
 
     security.auditd.enable = true;
 
-    home-manager.gui.enable = false;
+    home-manager = {
+      gui.enable = false;
+      minimal = true;
+    };
     users.shadow.enable = true;
 
     preservation.enable = true;
@@ -64,10 +67,12 @@ in
     services = {
       avahi = {
         enable = true;
-        publish = {
-          enable = true;
-          addresses = true;
-          domain = true;
+        settings = {
+          publish = {
+            disable-publishing = false;
+            publish-addresses = true;
+            publish-domain = true;
+          };
         };
       };
 
@@ -86,6 +91,12 @@ in
         };
         autoSnapshot.enable = true;
       };
+    };
+
+    build-vm = {
+      enable = true;
+      system = "x86_64-linux";
+      memorySize = 11264;
     };
   };
 }

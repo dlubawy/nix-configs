@@ -14,6 +14,7 @@
   ];
 
   nixpkgs = {
+    config.allowUnfree = true;
     overlays = [
       (_: prev: {
         vimPlugins = prev.vimPlugins // {
@@ -101,7 +102,7 @@
         ;
     })
     ++ (builtins.attrValues { inherit (pkgs.python313Packages) pylatexenc; })
-    ++ (lib.optionals (pkgs.stdenv.isDarwin) [
+    ++ (lib.optionals (pkgs.stdenv.hostPlatform.isDarwin) [
       (pkgs.writeShellScriptBin "gsed" "exec ${pkgs.gnused}/bin/sed \"$@\"")
     ]);
 

@@ -21,7 +21,10 @@ in
     };
     optimise.automatic = true;
     settings = {
-      experimental-features = "nix-command flakes";
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
       substituters = mkIf (builtins.hasAttr "nixConfig" vars) vars.nixConfig.extra-substituters;
       trusted-public-keys = mkIf (builtins.hasAttr "nixConfig" vars) vars.nixConfig.extra-trusted-public-keys;
     };

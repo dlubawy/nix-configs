@@ -8,9 +8,9 @@
 let
   cfg = config.gui.programs.alacritty;
   bell = {
-    program = if pkgs.stdenv.isDarwin then "osascript" else "${pkgs.pipewire}/bin/pw-cat";
+    program = if pkgs.stdenv.hostPlatform.isDarwin then "osascript" else "${pkgs.pipewire}/bin/pw-cat";
     args =
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         [
           "-e"
           "beep"
@@ -44,7 +44,7 @@ in
           }
         ];
         # TODO: Add bell for linux systems
-        bell.command = lib.mkIf pkgs.stdenv.isDarwin {
+        bell.command = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           program = bell.program;
           args = bell.args;
         };

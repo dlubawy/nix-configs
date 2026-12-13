@@ -11,6 +11,7 @@ let
     mkEnableOption
     mkOption
     mkMerge
+    mkDefault
     optionals
     optionalString
     types
@@ -37,6 +38,14 @@ in
       };
       zfs = {
         enable = mkEnableOption "Enable ZFS configurations";
+        _rootFsOptions = mkOption {
+          description = ''
+            Shared rootFsOptions for zpool devices.
+            Can be used to remove encryption setting for VM builds.
+          '';
+          internal = true;
+          type = types.attrsOf types.str;
+        };
         tank = {
           enable = mkEnableOption "Enable ZFS tank pool for data storage";
           mirrors = mkOption {
@@ -175,6 +184,12 @@ in
     ];
 
     disko = {
+      memSize = mkDefault config.build-vm.memorySize;
+      zfs._rootFsOptions = mkDefault {
+        encryption = "on";
+        keyformat = "passphrase";
+        keylocation = if cfg.zfs.key.enable then "file://${cfg.zfs.key.device}" else "prompt";
+      };
       devices = {
         zpool =
           let
@@ -243,16 +258,16 @@ in
           mkIf cfg.zfs.enable {
             rpool = {
               type = "zpool";
-              rootFsOptions = {
-                encryption = "on";
-                keyformat = "passphrase";
-                keylocation = if cfg.zfs.key.enable then "file://${cfg.zfs.key.device}" else "prompt";
-                mountpoint = "none";
-                compression = "zstd";
-                acltype = "posixacl";
-                xattr = "sa";
-                "com.sun:auto-snapshot" = "${toString (!cfg.zfs.tank.enable)}";
-              };
+              rootFsOptions = mkMerge [
+                config.disko.zfs._rootFsOptions
+                {
+                  mountpoint = "none";
+                  compression = "zstd";
+                  acltype = "posixacl";
+                  xattr = "sa";
+                  "com.sun:auto-snapshot" = "${toString (!cfg.zfs.tank.enable)}";
+                }
+              ];
               datasets = mkMerge [
                 {
                   "local" = {
@@ -280,16 +295,16 @@ in
                   }) cfg.zfs.tank.mirrors;
                 };
               };
-              rootFsOptions = {
-                encryption = "on";
-                keyformat = "passphrase";
-                keylocation = if cfg.zfs.key.enable then "file://${cfg.zfs.key.device}" else "prompt";
-                mountpoint = "none";
-                compression = "zstd";
-                acltype = "posixacl";
-                xattr = "sa";
-                "com.sun:auto-snapshot" = "true";
-              };
+              rootFsOptions = mkMerge [
+                config.disko.zfs._rootFsOptions
+                {
+                  mountpoint = "none";
+                  compression = "zstd";
+                  acltype = "posixacl";
+                  xattr = "sa";
+                  "com.sun:auto-snapshot" = "true";
+                }
+              ];
               datasets = mkMerge [
                 {
                   "local" = {
@@ -311,16 +326,16 @@ in
                   ];
                 };
               };
-              rootFsOptions = {
-                encryption = "on";
-                keyformat = "passphrase";
-                keylocation = if cfg.zfs.key.enable then "file://${cfg.zfs.key.device}" else "prompt";
-                mountpoint = "none";
-                compression = "zstd";
-                acltype = "posixacl";
-                xattr = "sa";
-                "com.sun:auto-snapshot" = "false";
-              };
+              rootFsOptions = mkMerge [
+                config.disko.zfs._rootFsOptions
+                {
+                  mountpoint = "none";
+                  compression = "zstd";
+                  acltype = "posixacl";
+                  xattr = "sa";
+                  "com.sun:auto-snapshot" = "false";
+                }
+              ];
             };
           };
       };

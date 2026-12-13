@@ -1,4 +1,5 @@
 {
+  pkgs,
   lib,
   config,
   inputs,
@@ -40,7 +41,6 @@ in
   config = {
     # Disable incompatible configs
     networking.networkmanager.enable = lib.mkForce false;
-    boot.initrd.systemd.enable = lib.mkForce false;
     system.etc.overlay.enable = lib.mkForce false;
     systemd.sysusers.enable = lib.mkForce false;
 
@@ -142,6 +142,17 @@ in
           "--relay-server-port=${builtins.toString config.services.tailscale.relay.port}"
         ];
       };
+    };
+
+    build-vm = {
+      enable = true;
+      system = "aarch64-darwin";
+    };
+
+    virtualisation.vmVariant = {
+      boot.kernelPackages = lib.mkVMOverride (
+        pkgs.linuxKernel.packagesFor pkgs.linuxKernel.kernels.linux_6_12
+      );
     };
   };
 }
