@@ -1,9 +1,13 @@
 {
   pkgs,
+  lib,
   config,
   modulesPath,
   ...
 }:
+let
+  inherit (lib) mkForce;
+in
 {
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
@@ -11,6 +15,7 @@
 
   boot = {
     secure.enable = true;
+    loader.efi.canTouchEfiVariables = mkForce false;
     initrd = {
       availableKernelModules = [
         "xhci_pci"
