@@ -16,7 +16,7 @@ in
 
   nix.gc.automatic = mkForce false;
   networking.networkmanager.enable = true;
-  networking.wireless.enable = false;
+  networking.wireless.enable = mkForce false;
 
   environment.systemPackages =
     (builtins.attrValues {
