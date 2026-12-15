@@ -12,6 +12,7 @@ let
     mkOption
     mkMerge
     mkDefault
+    mkForce
     optionals
     optionalString
     types
@@ -117,6 +118,9 @@ in
           ]
           ++ (optionals cfg.zfs.tank.enable [
             "zfs-import-tank.service"
+          ])
+          ++ (optionals cfg.zfs.localBackup.enable [
+            "zfs-import-backup.service"
           ]);
           after = [ "initrd-root-device.target" ];
 
