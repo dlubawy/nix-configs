@@ -108,8 +108,8 @@ rec {
               config.allowUnfree = true;
               overlays = [
                 nix-topology.overlays.default
-                # Overlay ageBin for agenix with the custom tagged X-Wing version
-                (final: prev: { age = prev.age.overrideAttrs (_: import ./overlays/age { inherit prev; }); })
+                # Custom overlays as needed
+                # (final: prev: { <package> = prev.<package>.overrideAttrs (_: import ./overlays/<package> { inherit prev; }); })
               ];
             };
           }
