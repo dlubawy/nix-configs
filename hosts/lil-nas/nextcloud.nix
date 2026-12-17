@@ -82,6 +82,16 @@ in
           user_oidc
           whiteboard
           ;
+        secrets = pkgs.fetchNextcloudApp {
+          url = "https://github.com/theCalcaholic/nextcloud-secrets/releases/download/v3.0.6/secrets.tar.gz";
+          hash = "sha256-lxOyt3mf0YqK3V4rUp3DcIrg9nRapivpMVQU+jq0awA=";
+          license = "agpl3Only";
+        };
+        passwords = pkgs.fetchNextcloudApp {
+          url = "https://git.mdns.eu/api/v4/projects/45/packages/generic/passwords/2026.11.0/passwords.tar.gz";
+          hash = "sha256-qewaY5uJ1pyCviP9vRwHilTkY9+Gc0kEVr01qWi+CCA=";
+          license = "agpl3Only";
+        };
       };
       extraAppsEnable = true;
       database.createLocally = true;
