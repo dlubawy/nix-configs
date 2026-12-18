@@ -18,7 +18,7 @@ in
         interfaceGroups = [ [ "wifi" ] ];
         interfaces.wifi = {
           addresses = [ "192.168.20.10" ];
-          mac = "8c:3b:4a:a7:9d:89";
+          mac = "10:e1:8e:81:62:34";
           physicalConnections = [
             (mkConnection "bpi" "wlan0.20")
             (mkConnection "bpi" "wlan1.20")
