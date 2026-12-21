@@ -70,6 +70,8 @@ in
         ################################################################
         # Reject
         ################################################################
+        # gateway
+        ''ip saddr { 192.168.10.1-192.168.255.255 } ip daddr { 192.168.0.1 } tcp dport { 80, 443 } counter reject with icmp type net-prohibited comment "Reject non-LAN network access to gateway web interface"''
         # vl-user
         ''iifname { "vl-user" } oifname { "vl-lan" } counter reject with icmp type net-prohibited comment "Reject user forwarding to management network"''
         # vl-iot
