@@ -14,7 +14,7 @@ in
 
   programs.tmux = {
     enable = true;
-    extraConfig = ''
+    extraConfig = mkDefault ''
       set-option -sa terminal-features ',xterm*:RGB'
       set -gq allow-passthrough on
 
