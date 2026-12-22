@@ -13,12 +13,20 @@ This configuration is customized for the Android environment with:
 
 1. [Install Nix](https://nix.dev/install-nix#install-nix) on the AVF Linux terminal
 
-1. Clone this repository
+   ```bash
+   curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+   ```
+
+1. Install home-manager
+
+   ```bash
+   nix run --extra-experimental-features 'flakes nix-command' home-manager/master -- init --switch
+   ```
 
 1. Build and activate the configuration:
 
    ```bash
-   nix run home-manager -- switch --flake github:dlubawy/nix-configs/main#droid@debian
+   home-manager switch --extra-experimental-features 'flakes nix-command' --flake github:dlubawy/nix-configs/main#droid@debian
    ```
 
 ## Updates
