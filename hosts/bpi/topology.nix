@@ -118,13 +118,11 @@ in
         interfaceGroups = [
           [ "wifi" ]
         ];
+        connections.wifi = mkConnection "bpi" "wlan0-1.30";
         interfaces = {
           wifi = {
             addresses = [ "192.168.30.14" ];
             mac = "1c:ce:51:fc:f2:bc";
-            physicalConnections = [
-              (mkConnection "bpi" "wlan0.30")
-            ];
           };
         };
       };
@@ -132,13 +130,21 @@ in
         interfaceGroups = [
           [ "wifi" ]
         ];
+        connections.wifi = mkConnection "bpi" "wlan0-1.30";
         interfaces = {
           wifi = {
             addresses = [ "192.168.30.15" ];
             mac = "70:4b:ca:47:f6:1c";
-            physicalConnections = [
-              (mkConnection "bpi" "wlan0.30")
-            ];
+          };
+        };
+      };
+      busy = mkDevice "⛔️ Busy" {
+        interfaceGroups = [ [ "wifi" ] ];
+        connections.wifi = mkConnection "bpi" "wlan0-1.30";
+        interfaces = {
+          wifi = {
+            addresses = [ "192.168.30.16" ];
+            mac = "0c:fa:22:00:ac:8e";
           };
         };
       };
