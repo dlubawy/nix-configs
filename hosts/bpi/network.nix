@@ -22,6 +22,7 @@ let
   pi = (getInterface "pi" "enu1u1");
   soundbar = (getInterface "soundbar" "wifi");
   somfy = (getInterface "somfy" "wifi");
+  busy = (getInterface "busy" "wifi");
 in
 {
   boot.kernel.sysctl."net.netfilter.nf_conntrack_acct" = true;
@@ -439,6 +440,10 @@ in
             {
               Address = somfy.address;
               MACAddress = somfy.mac;
+            }
+            {
+              Address = busy.address;
+              MACAddress = busy.mac;
             }
           ];
         };
